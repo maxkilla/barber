@@ -20,6 +20,7 @@ Skills are always-on context tax: every skill's name + description sits in the w
 
 **2. Body (the comb ladder, applied to instructions)**
 - Does each section need to exist? Instructions restating what Claude already does by default = delete.
+- Rule fights a model default (camelCase variables in Python, `+` over f-strings, tabs)? Keep it, never "fix" it toward the default, and tag it `unstable`: such rules pass on one run and fail on the next, so they need 3+ eval runs before any pass or fail counts.
 - Repetition? Same rule stated twice = once.
 - Explaining instead of instructing? Skills are procedure, not essay. "Do X" beats a paragraph on why X matters — keep at most one line of why for genuinely surprising rules.
 - Over 500 lines (body prose only, frontmatter excluded)? Split into references/ files with clear pointers ("read references/foo.md when doing X"). Body should hold the workflow, not the encyclopedia.
