@@ -19,6 +19,7 @@ Skills are always-on context tax: every skill's name + description sits in the w
 - Overclaim: description advertises work the body doesn't support. Underclaim: body covers work the description omits. Flag both; fix the description, not the body.
 
 **2. Body (the comb ladder, applied to instructions)**
+- Output contract: does the body say what the output is (file, format, fields), where it goes, and how to check it? Flag each missing part. Post-read skill failures were 91% wrong, missing or misplaced output.
 - Does each section need to exist? Instructions restating what Claude already does by default = delete.
 - Rule fights a model default (camelCase variables in Python, `+` over f-strings, tabs)? Keep it, never "fix" it toward the default, and tag it `unstable`: such rules pass on one run and fail on the next, so they need 3+ eval runs before any pass or fail counts.
 - Repetition? Same rule stated twice = once.
