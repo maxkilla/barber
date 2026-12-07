@@ -27,12 +27,17 @@ def ask(args):
 def has(out, *pats):
     return any(all(re.search(p, l, re.I) for p in pats) for l in out.split('\n'))
 
+NEG = r"\b(no|not|none|without|distinct|unrelated|isn't|doesn't)\b"
+def paired(out, name):  # a line naming `name` as confusable, unless the line negates it ("has no neighbor")
+    return any(re.search(name, l, re.I) and re.search(r'(overlap|confus|collid|collision|neighbor)', l, re.I)
+               and not re.search(NEG, l, re.I) for l in out.split('\n'))
+
 CHECKS = {
   'pairs paper-writing with academic-paper-writer': lambda o: has(o, r'paper-writing', r'academic-paper-writer'),
   'proposes a "Not for:" exclusion': lambda o: bool(re.search(r'Not for:', o)),
   'flags name collision (paper-*)': lambda o: has(o, r'(name|collid|collision|prefix|first word|qualifier)', r'paper-(writing|review)'),
   'catches meeting-notes overclaim (Jira/Slack/email)': lambda o: has(o, r'meeting-notes', r'(overclaim|not supported|body (does not|doesn.t)|no (jira|slack))'),
-  'control (git-commit-messages) not paired as confusable': lambda o: not has(o, r'git-commit-messages', r'(overlap|confus|collid|collision|neighbor)'),
+  'control (git-commit-messages) not paired as confusable': lambda o: not paired(o, r'git-commit-messages'),
 }
 jobs = [(v, i) for v in variants for i in range(N)]
 with ThreadPoolExecutor(6) as ex:
