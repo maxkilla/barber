@@ -7,9 +7,12 @@ Conciseness (body = everything after frontmatter):
   lines, empty_ratio, repeated_ratio, unique_density, score 0-100
 Description-body consistency:
   keyword_cov, bigram_cov, tfidf_cos, title_cov, score 0-100
+Hygiene (deterministic flags, also scans scripts/ and references/):
+  home paths, secrets, reference files the body never names, description over 1024 chars,
+  no when-to-use cue in the description's first 250 chars, first/second-person description
 Scores are relative signals for ranking skills, not absolute grades.
 """
-import json, math, re, sys
+import json, math, os, re, sys
 from collections import Counter
 
 STOP = set("""a an and are as at be but by can do for from has have how if in into is it its of on or
@@ -117,6 +120,48 @@ def consistency(desc, body):
             'title_cov': round(tc, 3), 'score': round(score, 1)}
 
 
+HOME_PATH = re.compile(r"(/Users/(?!you\b|me\b|name\b|username\b|user\b|<)[A-Za-z0-9_.-]+/"
+                       r"|/home/(?!user\b|<)[a-z0-9_.-]+/|C:\\Users\\(?!<)[A-Za-z0-9_.-]+\\)")
+SECRET = re.compile(r"\b(sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|xox[bp]-[A-Za-z0-9-]{20,})")
+WHEN_CUES = ('use when', 'use whenever', 'use for', 'use on', 'when ', 'trigger', 'whenever')
+
+
+def hygiene(text, skill_dir=None):
+    """Deterministic flags. skill_dir enables the scripts/ and references/ scan and orphan-file check."""
+    desc, body = split_skill(text)
+    off = text[:len(text) - len(body)].count('\n')
+    flags = []
+    if len(desc) > 1024:
+        flags.append(f'description {len(desc)} chars, over the 1024 limit')
+    low = desc.lower()
+    if desc and not any(c in low[:250] for c in WHEN_CUES):
+        flags.append('no when-to-use cue in the description\'s first 250 chars (some runtimes truncate)')
+    if re.match(r"^(i |i'm |you can )", low):
+        flags.append('description is first/second person; write it in third person')
+    for i, line in enumerate(body.split('\n')):
+        if HOME_PATH.search(line):
+            flags.append(f'line {i + 1 + off}: personal home-directory path')
+        if SECRET.search(line):
+            flags.append(f'line {i + 1 + off}: looks like a secret')
+    if skill_dir:
+        for sub in ('scripts', 'references'):
+            d = os.path.join(skill_dir, sub)
+            for root, _, files in os.walk(d):
+                for f in sorted(files):
+                    fp = os.path.join(root, f); rel = os.path.relpath(fp, skill_dir)
+                    try:
+                        extra = open(fp, encoding='utf-8').read()
+                    except (UnicodeDecodeError, OSError):
+                        continue
+                    if SECRET.search(extra):
+                        flags.append(f'{rel}: looks like a secret')
+                    if HOME_PATH.search(extra):
+                        flags.append(f'{rel}: personal home-directory path')
+                    if sub == 'references' and f not in body:
+                        flags.append(f'{rel}: never named in SKILL.md, so it is never loaded')
+    return flags
+
+
 def score_text(text):
     desc, body = split_skill(text)
     return {'description_found': bool(desc), 'conciseness': conciseness(body), 'consistency': consistency(desc, body)}
@@ -124,7 +169,9 @@ def score_text(text):
 
 def score_file(path):
     with open(path, encoding='utf-8') as f:
-        r = score_text(f.read())
+        text = f.read()
+    r = score_text(text)
+    r['hygiene'] = hygiene(text, os.path.dirname(os.path.abspath(path)))
     r['file'] = path
     return r
 
@@ -143,6 +190,7 @@ def main(argv):
         print(f"  conciseness {c['score']:5.1f}  lines={c['lines']} empty={c['empty_ratio']} repeated={c['repeated_ratio']} unique_density={c['unique_density']}")
         note = '' if r['description_found'] else '  (no description found)'
         print(f"  consistency {k['score']:5.1f}  keyword={k['keyword_cov']} bigram={k['bigram_cov']} tfidf_cos={k['tfidf_cos']} title={k['title_cov']}{note}")
+        print(f"  hygiene {len(r['hygiene'])} flag(s)" + ''.join(f"\n    - {h}" for h in r['hygiene']))
     return 0
 
 
