@@ -20,6 +20,7 @@ Skills are always-on context tax: every skill's name + description sits in the w
 
 **2. Body (the comb ladder, applied to instructions)**
 - Output contract: does the body say what the output is (file, format, fields), where it goes, and how to check it? Flag each missing part. Post-read skill failures were 91% wrong, missing or misplaced output.
+- Check scope: does the check step cover every requirement the skill's task states (each output, side effect, update), or only one (rerun the failing test)? Flag each requirement no check covers, and a check list that doesn't mark required vs optional. Broadening check scope raised fix rates 11 points on multi-requirement tasks.
 - Does each section need to exist? Instructions restating what Claude already does by default = delete.
 - Rule fights a model default (camelCase variables in Python, `+` over f-strings, tabs)? Keep it, never "fix" it toward the default, and tag it `unstable`: such rules pass on one run and fail on the next, so they need 3+ eval runs before any pass or fail counts.
 - Repetition? Same rule stated twice = once.
